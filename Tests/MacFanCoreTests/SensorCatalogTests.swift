@@ -42,6 +42,19 @@ struct SensorCatalogTests {
         #expect(!SensorCatalog.classify(smcKey: "Ta05").isIdentified)
     }
 
+    @Test(arguments: ["Tf06", "Tf36", "Tf96", "TVmS"])
+    func `static apple silicon threshold keys are not identified`(key: String) {
+        let result = SensorCatalog.classify(smcKey: key)
+        #expect(!result.isIdentified)
+        #expect(result.category == .other)
+    }
+
+    @Test(arguments: ["Tf04", "Tf18", "Tf69", "TVD0"])
+    func `live cluster and vrm keys stay identified`(key: String) {
+        let result = SensorCatalog.classify(smcKey: key)
+        #expect(result.isIdentified)
+    }
+
     @Test func `classifies HID products`() {
         #expect(SensorCatalog.classify(hidProduct: "NAND CH0 temp")?.category == .storage)
         #expect(SensorCatalog.classify(hidProduct: "gas gauge battery")?.category == .battery)

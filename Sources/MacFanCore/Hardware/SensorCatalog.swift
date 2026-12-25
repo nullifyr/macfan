@@ -85,12 +85,26 @@ public enum SensorCatalog {
         Rule("TZ?C", .enclosure, "Thermal Zone #"),
     ]
 
+    /// SMC keys that match a broad wildcard in `smcRules` (`Tf??`, `TV??`) but report
+    /// static thermal thresholds / controller constants rather than live die temperatures:
+    /// - `Tf?6`: On Apple M5 Ultra (`Mac17,15`), `Tf06`–`Tf96` stay fixed at 77–97 °C under
+    ///   both idle and sustained CPU load, while adjacent cluster sensors (`Tf?4`, `Tf?8`,
+    ///   `Tf?9`, `Tf?A`, `Tf?B`) track die temperature normally.
+    /// - `TVmS`: Static 61.0 °C constant on Apple M5 / M5 Ultra (`Mac17,3`, `Mac17,15`).
+    public static let ignoredSMCPatterns: [String] = [
+        "Tf?6",
+        "TVmS",
+    ]
+
     /// Fallback when key enumeration is unavailable.
     public static let wellKnownSMCKeys: [String] = smcRules
         .map(\.pattern)
         .filter { !$0.contains("?") }
 
     public static func classify(smcKey key: String) -> Classification {
+        if ignoredSMCPatterns.contains(where: { matches(key, pattern: $0) }) {
+            return Classification(category: .other, nameTemplate: "Sensor \(key)", isIdentified: false)
+        }
         if let rule = smcRules.first(where: { matches(key, pattern: $0.pattern) }) {
             return Classification(category: rule.category, nameTemplate: rule.name, isIdentified: true)
         }
