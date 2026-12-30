@@ -61,11 +61,11 @@ private struct MenuBarReadout: View {
             }
             switch display {
             case .temperature:
-                field(content.temperature, sample: "888°")
+                temperature
             case .fanSpeed:
                 field(content.rpm ?? content.temperature, sample: 88_888.formatted())
             case .both:
-                field(content.temperature, sample: "888°")
+                temperature
                 Text("·")
                 field(content.rpm, sample: 88_888.formatted())
             case .iconOnly:
@@ -78,6 +78,18 @@ private struct MenuBarReadout: View {
         .fixedSize()
     }
 
+    // Two digits fit at the normal menu bar size. Use narrower glyphs for
+    // three digits so crossing 100° never moves adjacent status items.
+    private var temperature: some View {
+        let value = content.temperature ?? "—"
+        return Text(verbatim: value)
+            .fontWidth(value.count > 3 ? .compressed : .standard)
+            .underline(content.level == .critical && !showsThermometer)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .frame(width: 24, alignment: .trailing)
+    }
+
     /// Reserve the widest reading in the current font and locale. Keep each
     /// field anchored independently when digit counts or grouping change.
     private func field(_ value: String?, sample: String) -> some View {
@@ -85,7 +97,6 @@ private struct MenuBarReadout: View {
             .hidden()
             .overlay(alignment: .trailing) {
                 Text(verbatim: value ?? "—")
-                    .underline(content.level == .critical && !showsThermometer && display != .fanSpeed)
                     .fixedSize()
             }
     }
