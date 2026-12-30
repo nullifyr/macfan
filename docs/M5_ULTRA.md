@@ -32,9 +32,58 @@ TVDC and TVDG tracked CPU and GPU work respectively. Labels describe that
 correlation. Physical placement is unknown. TVD0 matched the higher of those
 two in these samples. TCDX tracked the CPU cluster peak during CPU work.
 Key suffixes distinguish sensors across launches without assigning core numbers.
-Each Tf06 through Tf96 (step 10) stayed at its own value between 41 and 53.81 °C
-in these samples. These and TVmS are excluded during discovery. Earlier observations
-differed across sessions, so filtering by temperature would be unreliable.
+
+## Retained and clamped readings
+
+The early snapshots above made eleven keys look constant. Across 326 samples
+on this Mac, all ten numeric `Tf?6` readings rose at least once and none
+decreased. Each stayed high during cooldown while the adjacent `Tf?4` reading
+fell. This is consistent with retained peaks. The reset condition and exact
+firmware meaning remain unknown.
+
+Values in °C from `macfanctl keys`, rounded to two decimals. The first four
+numbers are successive observations of the retained key. The last two show
+how the neighboring live key cooled.
+
+| Retained key | Start | After short runs | After repeats | Final | Live key | Live max | Live final |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Tf06 | 52.67 | 52.67 | 53.81 | 64.91 | Tf04 | 63.24 | 39.23 |
+| Tf16 | 53.81 | 53.81 | 56.09 | 66.05 | Tf14 | 63.91 | 39.24 |
+| Tf26 | 41.00 | 47.27 | 55.80 | 63.48 | Tf24 | 61.78 | 38.45 |
+| Tf36 | 42.14 | 48.97 | 56.94 | 64.91 | Tf34 | 63.09 | 38.96 |
+| Tf46 | 44.98 | 44.98 | 44.98 | 53.81 | Tf44 | 52.69 | 38.41 |
+| Tf56 | 52.67 | 52.67 | 53.25 | 64.34 | Tf54 | 63.05 | 39.02 |
+| Tf66 | 52.11 | 52.11 | 53.81 | 64.62 | Tf64 | 62.88 | 37.98 |
+| Tf76 | 41.00 | 48.12 | 56.38 | 63.77 | Tf74 | 62.03 | 38.24 |
+| Tf86 | 41.00 | 48.41 | 56.38 | 64.34 | Tf84 | 62.34 | 38.59 |
+| Tf96 | 44.98 | 44.98 | 44.98 | 54.09 | Tf94 | 52.90 | 38.56 |
+
+The last sample illustrates the effect on Smart Curve. Including `Tf16` would
+give a CPU maximum of 66.05 °C. The hottest remaining CPU key, `Tf18`, read
+39.38 °C. A filtered key is still visible in `macfanctl keys` but unavailable
+to live displays and saved curves.
+
+`TVmS` matched `min(46, max(40, TVMR))` in every sample at the reported precision.
+`TVMR` was below 40 °C in 199 samples, within the band in 105, and above 46 °C
+in 22. At 48.35 °C on `TVMR`, `TVmS` read 46 °C. Keep `TVMR` as the live
+reading. The observed limits describe this trace only. The filter uses chip
+and key identity and never applies these limits to a sensor value.
+
+### Collection
+
+The [initial report](https://github.com/alvinmr/macfan/issues/40) used 56
+samples at two-second intervals across baseline, CPU, Metal, memory copy
+and recovery. The follow-ups used roughly one-second intervals.
+
+- 151 samples covered a 30-second CPU run, 35-second Metal run, shorter
+  repeats and recovery.
+- 89 samples covered baseline, memory copy, 40 seconds of simultaneous CPU
+  and Metal work and 26 cooldown samples before the reader was interrupted.
+- A separate 30-sample cooldown check confirmed retention after the gap.
+
+These runs used the existing fan curve. The recorder only read sensors.
+No process names or raw logs are included. These observations cover one
+Mac17,15 and do not establish behavior on other M5 variants.
 
 ## Starting curves
 
