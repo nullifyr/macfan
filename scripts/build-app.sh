@@ -14,7 +14,11 @@ CONFIG="${CONFIG:-release}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 VERSION="${MACFAN_VERSION:-$(tr -d '[:space:]' < "$ROOT/version.txt")}"
 BUILD="${MACFAN_BUILD:-1}"
-APP="$ROOT/build/MacFan.app"
+OUTPUT="$ROOT/build"
+if [[ "${STUDIO:-0}" == "1" ]]; then
+  OUTPUT="$OUTPUT/Studio"
+fi
+APP="$OUTPUT/MacFan.app"
 HELPER_ID="io.github.alvinmr.MacFan.helper"
 
 cd "$ROOT"
@@ -22,6 +26,9 @@ cd "$ROOT"
 ARCH_FLAGS=()
 if [[ "${UNIVERSAL:-0}" == "1" ]]; then
   ARCH_FLAGS=(--arch arm64 --arch x86_64)
+fi
+if [[ -n "${MACFAN_SDK:-}" ]]; then
+  ARCH_FLAGS+=(--sdk "$MACFAN_SDK")
 fi
 swift_build() { swift build -c "$CONFIG" ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} "$@"; }
 
@@ -37,7 +44,7 @@ cp "$BIN/MacFan" "$APP/Contents/MacOS/MacFan"
 cp "$BIN/macfan-helper" "$APP/Contents/MacOS/macfan-helper"
 # Symbols are over half of each binary. Keep them in dSYMs next to the app (releases
 # attach them, for reading crash reports), and ship the binaries without.
-DSYMS="$ROOT/build/dSYMs"
+DSYMS="$OUTPUT/dSYMs"
 rm -rf "$DSYMS"
 mkdir -p "$DSYMS"
 for binary in MacFan macfan-helper; do
@@ -49,6 +56,11 @@ cp "Resources/$HELPER_ID.plist" "$APP/Contents/Library/LaunchDaemons/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
+
+# A personal build should never auto-update back to the upstream release.
+if [[ "${STUDIO:-0}" == "1" ]]; then
+  /usr/libexec/PlistBuddy -c "Delete :SUFeedURL" "$APP/Contents/Info.plist"
+fi
 
 echo "▸ Embedding Sparkle"
 SPARKLE_SOURCE="$(find .build/artifacts -type d -name Sparkle.framework -path '*macos-*' | head -n 1)"

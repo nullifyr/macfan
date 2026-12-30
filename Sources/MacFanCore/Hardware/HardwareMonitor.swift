@@ -9,6 +9,7 @@ import SMCKit
 /// providers that must only ever be touched from one place.
 public actor HardwareMonitor {
     public static let chipName = sysctlString("machdep.cpu.brand_string")
+    public static let isM5UltraStudio = chipName == "Apple M5 Ultra" && modelName == "Mac17,15"
     static let modelName = sysctlString("hw.model")
 
     /// Health changes slowly, but charge rate and time left are live numbers. A full

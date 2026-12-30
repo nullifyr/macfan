@@ -16,6 +16,7 @@ public enum CoolingMode: String, Codable, CaseIterable, Sendable {
 
 /// Which temperature a curve reacts to.
 public enum TemperatureSource: Hashable, Codable, Sendable {
+    case studio
     case hottestCPU
     case hottestGPU
     case hottestOverall
@@ -27,20 +28,33 @@ public enum TemperatureSource: Hashable, Codable, Sendable {
     /// under-cool the one that matters.
     public func temperature(in snapshot: HardwareSnapshot, previouslyObserved: Set<SensorCategory> = []) -> Double? {
         switch self {
+        case .studio:
+            return snapshot.studioInputs?.map(\.celsius).max()
         case .hottestCPU:
-            hottest(.cpu, in: snapshot, previouslyObserved: previouslyObserved)
+            return hottest(.cpu, in: snapshot, previouslyObserved: previouslyObserved)
         case .hottestGPU:
-            hottest(.gpu, in: snapshot, previouslyObserved: previouslyObserved)
+            return hottest(.gpu, in: snapshot, previouslyObserved: previouslyObserved)
         case .hottestOverall:
-            snapshot.hottest()?.celsius
+            return snapshot.hottest()?.celsius
         case .sensor(let id):
-            snapshot.reading(id: id)?.celsius
+            return snapshot.reading(id: id)?.celsius
         }
     }
 
     private func hottest(_ category: SensorCategory, in snapshot: HardwareSnapshot, previouslyObserved: Set<SensorCategory>) -> Double? {
         if let reading = snapshot.hottest(in: [category]) { return reading.celsius }
         return previouslyObserved.contains(category) ? nil : snapshot.hottest()?.celsius
+    }
+}
+
+extension HardwareSnapshot {
+    /// Require both sensor banks and both power readings, even on the first tick.
+    public var studioInputs: [SensorReading]? {
+        guard let cpu = hottest(in: [.cpu]), let gpu = hottest(in: [.gpu]),
+              let cpuPower = reading(id: "smc.TVDC"), cpuPower.sensor.isIdentified,
+              let gpuPower = reading(id: "smc.TVDG"), gpuPower.sensor.isIdentified
+        else { return nil }
+        return [cpu, gpu, cpuPower, gpuPower]
     }
 }
 
@@ -76,6 +90,6 @@ public struct CoolingSettings: Hashable, Codable, Sendable {
     }
 
     public var activeCurve: FanCurve {
-        preset.curve ?? customCurve
+        (source == .studio ? preset.studioCurve : preset.curve) ?? customCurve
     }
 }

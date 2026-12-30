@@ -4,6 +4,8 @@
 
 <h1 align="center">MacFan</h1>
 
+This fork adds [M5 Ultra Mac Studio sensor mappings, fan curves and a read-only RPM preview](docs/M5_ULTRA.md).
+
 <p align="center">
   <b>Free, open-source temperature monitor and fan control for the Mac.</b><br>
   Apple Silicon (M1 to M5) and Intel. No subscription, no account, no tracking.

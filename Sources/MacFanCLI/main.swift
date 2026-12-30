@@ -9,6 +9,7 @@ let usage = """
     usage: macfanctl <command>
 
       sensors [--all]   Temperatures MacFan recognises (--all includes unidentified ones)
+      studio            Preview M5 Ultra Studio inputs and target RPM without applying changes
       fans              Fan speeds and limits
       battery           Battery health
       power             System power draw and battery charge rate
@@ -33,6 +34,26 @@ case "sensors":
         let name = reading.sensor.name.padding(toLength: 26, withPad: " ", startingAt: 0)
         let key = reading.sensor.rawKey.padding(toLength: 18, withPad: " ", startingAt: 0)
         print("\(category) \(name) \(key) \(String(format: "%6.1f °C", reading.celsius))")
+    }
+
+case "studio":
+    guard HardwareMonitor.isM5UltraStudio else {
+        print("Studio preview requires an M5 Ultra Mac Studio (Mac17,15).")
+        exit(1)
+    }
+    let snapshot = await monitor.snapshot()
+    guard let inputs = snapshot.studioInputs, let temperature = TemperatureSource.studio.temperature(in: snapshot) else {
+        print("Missing CPU, GPU, TVDC or TVDG data. Studio would return control to macOS.")
+        exit(1)
+    }
+    for input in inputs {
+        print("\(input.sensor.name)  \(String(format: "%.1f", input.celsius)) °C")
+    }
+    print("Curve targets before smoothing and safety checks (read-only)")
+    for (name, preset) in [("Quiet", CurvePreset.quiet), ("Balanced", .balanced), ("Strong", .performance)] {
+        guard let speed = preset.studioCurve?.speed(at: temperature) else { continue }
+        let targets = snapshot.fans.map { "\($0.name) \(Int($0.rpm(forSpeed: speed).rounded())) rpm" }
+        print("\(name)  \(Int((speed * 100).rounded()))%  \(targets.joined(separator: ", "))")
     }
 
 case "fans":

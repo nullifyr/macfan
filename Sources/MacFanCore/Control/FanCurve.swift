@@ -127,6 +127,16 @@ public enum CurvePreset: String, Codable, CaseIterable, Sendable {
     case performance
     case custom
 
+    /// Mac17,15 with the combined CPU, GPU and power source. See docs/M5_ULTRA.md.
+    public var studioCurve: FanCurve? {
+        switch self {
+        case .quiet: FanCurve([(42, 0), (52, 0.15), (65, 0.4), (75, 0.7), (85, 1)])
+        case .balanced: FanCurve([(37, 0), (45, 0.2), (55, 0.45), (68, 0.75), (80, 1)])
+        case .performance: FanCurve([(32, 0.1), (42, 0.35), (53, 0.6), (65, 0.85), (75, 1)])
+        case .custom: nil
+        }
+    }
+
     /// `nil` for `.custom`, whose points live in `CoolingSettings.customCurve`.
     public var curve: FanCurve? {
         switch self {

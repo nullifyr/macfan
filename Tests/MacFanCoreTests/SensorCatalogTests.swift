@@ -56,17 +56,15 @@ struct SensorCatalogTests {
         #expect(!SensorCatalog.classify(smcKey: "Ta05").isIdentified)
     }
 
-    @Test(arguments: ["Tf06", "Tf36", "Tf96", "TVmS"])
-    func `static apple silicon threshold keys are not identified`(key: String) {
-        let result = SensorCatalog.classify(smcKey: key)
-        #expect(!result.isIdentified)
-        #expect(result.category == .other)
-    }
-
-    @Test(arguments: ["Tf04", "Tf18", "Tf69", "TVD0"])
-    func `live cluster and vrm keys stay identified`(key: String) {
-        let result = SensorCatalog.classify(smcKey: key)
-        #expect(result.isIdentified)
+    @Test func `M5 exclusions are chip specific and unavailable to pinned sources`() {
+        for key in (0...9).map({ "Tf\($0)6" }) + ["TVmS"] {
+            #expect(SensorCatalog.classify(smcKey: key, chip: "Apple M5 Ultra") == nil)
+            #expect(SensorCatalog.classify(smcKey: key, chip: "Apple M4")?.isIdentified == true)
+        }
+        #expect(SensorCatalog.classify(smcKey: "TVmS", chip: "Apple M5") == nil)
+        for key in ["Tf04", "Tf18", "Tf69", "Tp02", "TCDX", "TVD0", "TVDC", "TVDG", "Tg1m", "Tm00"] {
+            #expect(SensorCatalog.classify(smcKey: key, chip: "Apple M5 Ultra")?.nameTemplate.contains(key) == true)
+        }
     }
 
     @Test func `classifies HID products`() {

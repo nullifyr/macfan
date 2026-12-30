@@ -85,17 +85,6 @@ public enum SensorCatalog {
         Rule("TZ?C", .enclosure, "Thermal Zone #"),
     ]
 
-    /// SMC keys that match a broad wildcard in `smcRules` (`Tf??`, `TV??`) but report
-    /// static thermal thresholds / controller constants rather than live die temperatures:
-    /// - `Tf?6`: On Apple M5 Ultra (`Mac17,15`), `Tf06`–`Tf96` stay fixed at 77–97 °C under
-    ///   both idle and sustained CPU load, while adjacent cluster sensors (`Tf?4`, `Tf?8`,
-    ///   `Tf?9`, `Tf?A`, `Tf?B`) track die temperature normally.
-    /// - `TVmS`: Static 61.0 °C constant on Apple M5 / M5 Ultra (`Mac17,3`, `Mac17,15`).
-    public static let ignoredSMCPatterns: [String] = [
-        "Tf?6",
-        "TVmS",
-    ]
-
     /// Fallback when key enumeration is unavailable.
     public static let wellKnownSMCKeys: [String] = smcRules
         .map(\.pattern)
@@ -104,6 +93,30 @@ public enum SensorCatalog {
     /// A floating-point SMC key can be a controller setting. Exclude these before
     /// discovery so even a saved curve or a pinned sensor can't use a setpoint.
     public static func classify(smcKey key: String, chip: String?) -> Classification? {
+        if chip == "Apple M5 Ultra" {
+            // Flat across CPU and Metal workloads on Mac17,15. Values can differ
+            // between sessions. Keep them out of discovery, including pinned IDs.
+            if key == "TVmS" || (matches(key, pattern: "Tf?6") && key.dropFirst(2).first?.isNumber == true) {
+                return nil
+            }
+            // Stable labels for the large sensor banks. The suffix is a key,
+            // not a physical core number. See docs/M5_ULTRA.md.
+            let label: String
+            let category: SensorCategory
+            switch key {
+            case "TVDC": (label, category) = ("CPU-linked power", .power)
+            case "TVDG": (label, category) = ("GPU-linked power", .power)
+            case "TVD0": (label, category) = ("Power peak", .power)
+            case "TCDX": (label, category) = ("CPU cluster peak", .cpu)
+            case let k where k.hasPrefix("Tp"): (label, category) = ("CPU", .cpu)
+            case let k where k.hasPrefix("Tf"): (label, category) = ("CPU cluster", .cpu)
+            case let k where k.hasPrefix("Tg"): (label, category) = ("GPU", .gpu)
+            case let k where k.hasPrefix("Tm"): (label, category) = ("Memory", .memory)
+            default: return classify(smcKey: key)
+            }
+            return Classification(category: category, nameTemplate: "\(label) \(key)", isIdentified: true)
+        }
+        if chip == "Apple M5", key == "TVmS" { return nil }
         // M3 Pro (Mac15,7): the two control blocks include Tf16 and Tf26, which
         // stay fixed while Te/Tp temperatures change. Other chips reuse Tf keys.
         if chip == "Apple M3 Pro", key.hasPrefix("Tf1") || key.hasPrefix("Tf2") {
@@ -113,9 +126,6 @@ public enum SensorCatalog {
     }
 
     public static func classify(smcKey key: String) -> Classification {
-        if ignoredSMCPatterns.contains(where: { matches(key, pattern: $0) }) {
-            return Classification(category: .other, nameTemplate: "Sensor \(key)", isIdentified: false)
-        }
         if let rule = smcRules.first(where: { matches(key, pattern: $0.pattern) }) {
             return Classification(category: rule.category, nameTemplate: rule.name, isIdentified: true)
         }

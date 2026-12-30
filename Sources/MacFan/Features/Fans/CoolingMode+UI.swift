@@ -53,6 +53,7 @@ extension CurvePreset {
 extension TemperatureSource {
     var title: LocalizedStringKey {
         switch self {
+        case .studio: "M5 Ultra Studio"
         case .hottestCPU: "Hottest CPU sensor"
         case .hottestGPU: "Hottest GPU sensor"
         case .hottestOverall: "Hottest sensor"

@@ -27,8 +27,15 @@ struct ShowDetailAction {
     func callAsFunction(_ target: DetailTarget) { action(target) }
 }
 
+private struct ShowDetailKey: EnvironmentKey {
+    static var defaultValue: ShowDetailAction { ShowDetailAction { _ in } }
+}
+
 extension EnvironmentValues {
-    @Entry var showDetail = ShowDetailAction { _ in }
+    var showDetail: ShowDetailAction {
+        get { self[ShowDetailKey.self] }
+        set { self[ShowDetailKey.self] = newValue }
+    }
 }
 
 /// A larger chart with the numbers people ask about: now, typical, highest.

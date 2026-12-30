@@ -323,6 +323,12 @@ private struct CurveSettings: View {
                     SourcePicker()
                 }
 
+                if preferences.cooling.source == .studio {
+                    Text("Studio presets follow the hottest CPU, GPU, TVDC or TVDG reading. Custom keeps your own points.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
                 CurveEditor(
                     curve: curveBinding,
                     liveTemperature: model.cooling.curveTemperature
@@ -387,6 +393,9 @@ private struct SourcePicker: View {
         @Bindable var preferences = preferences
 
         Picker("Follow", selection: $preferences.cooling.source) {
+            if HardwareMonitor.isM5UltraStudio || preferences.cooling.source == .studio {
+                Text(TemperatureSource.studio.title).tag(TemperatureSource.studio)
+            }
             Text(TemperatureSource.hottestCPU.title).tag(TemperatureSource.hottestCPU)
             Text(TemperatureSource.hottestGPU.title).tag(TemperatureSource.hottestGPU)
             Text(TemperatureSource.hottestOverall.title).tag(TemperatureSource.hottestOverall)

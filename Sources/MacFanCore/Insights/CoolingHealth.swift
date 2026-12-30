@@ -22,6 +22,7 @@ public enum CoolingController: Hashable, Sendable {
 private extension TemperatureSource {
     var key: String {
         switch self {
+        case .studio: "studio"
         case .hottestCPU: "cpu"
         case .hottestGPU: "gpu"
         case .hottestOverall: "all"
