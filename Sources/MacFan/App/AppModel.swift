@@ -179,7 +179,7 @@ final class AppModel {
         let reading = menuBarReading
         let temperature = reading.map { preferences.unit.format($0.celsius) }
         let rpm = fastestFanRPM.map { Int($0.rounded()).formatted() }
-        let level = reading?.level ?? .cool
+        let level = reading?.level
         let content = switch preferences.menuBarDisplay {
         case .temperature: MenuBarContent(level: level, temperature: temperature)
         case .fanSpeed: MenuBarContent(temperature: rpm == nil ? temperature : nil, rpm: rpm)
@@ -428,7 +428,7 @@ final class AppModel {
 }
 
 struct MenuBarContent: Equatable {
-    var level: TemperatureLevel = .cool
+    var level: TemperatureLevel?
     var temperature: String?
     var rpm: String?
 }
